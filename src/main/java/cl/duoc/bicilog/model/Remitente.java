@@ -20,6 +20,8 @@ public final class Remitente {
         setCodigoRemitente(codigoRemitente);
     }
 
+    //creo que podia usar el this();
+    //pero lo dejare asi mas bonito
     public Remitente() {
         this.nombre = "no info";
         this.apellido = "no info";
@@ -44,6 +46,9 @@ public final class Remitente {
         return codigoRemitente;
     }
 
+
+    //el ^ indica el inicio el 4 es por los 4 caracteres y el \\d es no me acuerdo xd
+    //signo dolar el final del texto
     public void setCodigoRemitente(String codigoRemitente) {
         if (codigoRemitente == null || !codigoRemitente.trim().matches("^ENT-\\d{4}$")) {
             throw new IllegalArgumentException("El código del remitente debe tener el formato ENT-0001.");
@@ -55,6 +60,9 @@ public final class Remitente {
         return direccion;
     }
 
+
+    //si direccion es nulo guarda texto vacio es solo visual
+    //si no guarda (this.direccion) en teoria guarda la direccion
     public void setDireccion(String direccion) {
         this.direccion = direccion == null ? "" : direccion.trim();
     }
@@ -71,6 +79,10 @@ public final class Remitente {
         return correo;
     }
 
+
+    //me costo hacer esto por que se me olvido como hacerlo
+    //en teoria esto hace que el correo termine en @bicilog.cl no lo especifica el documento
+    //pero era para tener un formato controlable
     public void setCorreo(String correo) {
         if (correo == null || correo.trim().isEmpty()) {
             throw new IllegalArgumentException("El correo del remitente es obligatorio.");
@@ -87,27 +99,9 @@ public final class Remitente {
         return apellido;
     }
 
+    //si apellido es null guarda texto vacio (visual xd)
+    //si no guarda el apellido normal lmao
     public void setApellido(String apellido) {
         this.apellido = apellido == null ? "" : apellido.trim();
-    }
-
-    @Override
-    public String toString() {
-        String nombreCompleto = (apellido == null || apellido.isBlank() || "no info".equalsIgnoreCase(apellido))
-                ? nombre
-                : nombre + " " + apellido;
-        return codigoRemitente + " - " + nombreCompleto;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Remitente other)) return false;
-        return Objects.equals(codigoRemitente, other.codigoRemitente);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(codigoRemitente);
     }
 }
