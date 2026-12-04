@@ -37,7 +37,7 @@ public final class Remitente {
 
     public void setNombre(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
-            throw new IllegalArgumentException("El nombre del remitente es obligatorio.");
+            throw new IllegalArgumentException("El nombre del remitente es obligatorio");
         }
         this.nombre = nombre.trim();
     }
@@ -51,7 +51,7 @@ public final class Remitente {
     //signo dolar el final del texto
     public void setCodigoRemitente(String codigoRemitente) {
         if (codigoRemitente == null || !codigoRemitente.trim().matches("^ENT-\\d{4}$")) {
-            throw new IllegalArgumentException("El código del remitente debe tener el formato ENT-0001.");
+            throw new IllegalArgumentException("El código del remitente debe tener el formato ENT-0001");
         }
         this.codigoRemitente = codigoRemitente.trim();
     }
@@ -85,12 +85,12 @@ public final class Remitente {
     //pero era para tener un formato controlable
     public void setCorreo(String correo) {
         if (correo == null || correo.trim().isEmpty()) {
-            throw new IllegalArgumentException("El correo del remitente es obligatorio.");
+            throw new IllegalArgumentException("El correo del remitente es obligatorio");
         }
         String limpio = correo.trim().toLowerCase();
         int arroba = limpio.indexOf('@');
         if (arroba <= 0 || !limpio.endsWith("@bicilog.cl")) {
-            throw new IllegalArgumentException("El correo del remitente debe terminar en @bicilog.cl (ej: usuario@bicilog.cl).");
+            throw new IllegalArgumentException("El correo del remitente debe terminar en @bicilog.cl ");
         }
         this.correo = limpio;
     }
