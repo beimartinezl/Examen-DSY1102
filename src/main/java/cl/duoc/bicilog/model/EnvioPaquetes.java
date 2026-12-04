@@ -1,6 +1,6 @@
 package cl.duoc.bicilog.model;
 
-public class EnvioPaquetes {
+public final class EnvioPaquetes extends OrdenEnvio {
 
     private boolean proteccion;
     private boolean tamaño;

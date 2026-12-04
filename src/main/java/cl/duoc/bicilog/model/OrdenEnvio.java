@@ -1,6 +1,6 @@
 package cl.duoc.bicilog.model;
 
-public abstract class OrdenEnvio  implements Calculable{
+public abstract class OrdenEnvio {
 
     private String codigo;
     private String descripcion;
@@ -17,7 +17,7 @@ public abstract class OrdenEnvio  implements Calculable{
     }
 
     public OrdenEnvio() {
-    this("No info", "No info", 0, false, null);
+    this("No info", "No info.", 0, false, null);
     }
 
     public String getCodigo() {

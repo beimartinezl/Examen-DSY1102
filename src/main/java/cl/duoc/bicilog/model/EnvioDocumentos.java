@@ -1,6 +1,6 @@
 package cl.duoc.bicilog.model;
 
-public class EnvioDocumentos {
+public final class EnvioDocumentos extends OrdenEnvio {
 
     private int kilometro;
     private boolean prioridad;
@@ -11,6 +11,18 @@ public class EnvioDocumentos {
     }
 
     public EnvioDocumentos() {
+        this(0,false);
+    }
+
+    public EnvioDocumentos(String codigo, String descripcion, int cantidadEnvios, boolean estado,
+                           String remitente, int kilometro, boolean prioridad) {
+        super(codigo, descripcion, cantidadEnvios, estado, remitente);
+        this.kilometro = kilometro;
+        this.prioridad = prioridad;
+    }
+
+    public double calcularTotal(Calculable calculable) {
+        return calculable.calcularEnvioDocumentos(getCantidadEnvios(), kilometro, prioridad);
     }
 
     public int getKilometro() {

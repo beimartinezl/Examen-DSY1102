@@ -1,6 +1,8 @@
 package cl.duoc.bicilog.model;
 
-public class Remitente {
+import java.util.Objects;
+
+public final class Remitente {
 
     private String nombre;
     private String apellido;
@@ -10,16 +12,21 @@ public class Remitente {
     private String codigoRemitente;
 
     public Remitente(String nombre, String apellido, String telefono, String correo, String direccion, String codigoRemitente) {
-        this.nombre = nombre;
-        this.apellido = apellido;
-        this.telefono = telefono;
-        this.correo = correo;
-        this.direccion = direccion;
-        this.codigoRemitente = codigoRemitente;
+        setNombre(nombre);
+        setApellido(apellido);
+        setTelefono(telefono);
+        setCorreo(correo);
+        setDireccion(direccion);
+        setCodigoRemitente(codigoRemitente);
     }
 
     public Remitente() {
-        this("no info","no info","no info","no info","no info","no info");
+        this.nombre = "no info";
+        this.apellido = "no info";
+        this.telefono = "no info";
+        this.correo = "no infol";
+        this.direccion = "no info";
+        this.codigoRemitente = "no info";
     }
 
     public String getNombre() {
@@ -27,7 +34,10 @@ public class Remitente {
     }
 
     public void setNombre(String nombre) {
-        this.nombre = nombre;
+        if (nombre == null || nombre.trim().isEmpty()) {
+            throw new IllegalArgumentException("El nombre del remitente es obligatorio.");
+        }
+        this.nombre = nombre.trim();
     }
 
     public String getCodigoRemitente() {
@@ -35,7 +45,10 @@ public class Remitente {
     }
 
     public void setCodigoRemitente(String codigoRemitente) {
-        this.codigoRemitente = codigoRemitente;
+        if (codigoRemitente == null || !codigoRemitente.trim().matches("^ENT-\\d{4}$")) {
+            throw new IllegalArgumentException("El código del remitente debe tener el formato ENT-0001.");
+        }
+        this.codigoRemitente = codigoRemitente.trim();
     }
 
     public String getDireccion() {
@@ -43,7 +56,7 @@ public class Remitente {
     }
 
     public void setDireccion(String direccion) {
-        this.direccion = direccion;
+        this.direccion = direccion == null ? "" : direccion.trim();
     }
 
     public String getTelefono() {
@@ -51,7 +64,7 @@ public class Remitente {
     }
 
     public void setTelefono(String telefono) {
-        this.telefono = telefono;
+        this.telefono = telefono == null ? "" : telefono.trim();
     }
 
     public String getCorreo() {
@@ -59,7 +72,15 @@ public class Remitente {
     }
 
     public void setCorreo(String correo) {
-        this.correo = correo;
+        if (correo == null || correo.trim().isEmpty()) {
+            throw new IllegalArgumentException("El correo del remitente es obligatorio.");
+        }
+        String limpio = correo.trim().toLowerCase();
+        int arroba = limpio.indexOf('@');
+        if (arroba <= 0 || !limpio.endsWith("@bicilog.cl")) {
+            throw new IllegalArgumentException("El correo del remitente debe terminar en @bicilog.cl (ej: usuario@bicilog.cl).");
+        }
+        this.correo = limpio;
     }
 
     public String getApellido() {
@@ -67,6 +88,26 @@ public class Remitente {
     }
 
     public void setApellido(String apellido) {
-        this.apellido = apellido;
+        this.apellido = apellido == null ? "" : apellido.trim();
+    }
+
+    @Override
+    public String toString() {
+        String nombreCompleto = (apellido == null || apellido.isBlank() || "no info".equalsIgnoreCase(apellido))
+                ? nombre
+                : nombre + " " + apellido;
+        return codigoRemitente + " - " + nombreCompleto;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Remitente other)) return false;
+        return Objects.equals(codigoRemitente, other.codigoRemitente);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(codigoRemitente);
     }
 }
