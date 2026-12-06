@@ -26,9 +26,9 @@ public final class Remitente {
         this.nombre = "no info";
         this.apellido = "no info";
         this.telefono = "no info";
-        this.correo = "no infol";
+        this.correo = "ejemplo@example.com";
         this.direccion = "no info";
-        this.codigoRemitente = "no info";
+        this.codigoRemitente = "ENT-0000";
     }
 
     public String getNombre() {

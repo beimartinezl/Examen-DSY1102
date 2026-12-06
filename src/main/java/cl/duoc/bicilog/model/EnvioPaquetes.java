@@ -2,7 +2,7 @@ package cl.duoc.bicilog.model;
 
 //quizas tenga que cambiar la ñ esperemos que no
 
-public final class EnvioPaquetes extends OrdenEnvio {
+public class EnvioPaquetes extends OrdenEnvio implements Resumible {
 
     private boolean proteccion;
     private boolean tamaño;
@@ -21,19 +21,18 @@ public final class EnvioPaquetes extends OrdenEnvio {
         this.tamaño = false;
     }
 
+    @Override
     public String obtenerResumen() {
-        String estadoProteccion = proteccion ? "Con protección" : "Sin protección";
-        String estadoTamaño = tamaño ? "Gran tamaño / Sobredimensionado" : "Tamaño estándar";
-        return String.format(
-                "Paquete [%s] | %s | Cantidad: %d | %s | %s | Estado: %s | Total: $%.0f",
-                getCodigo(),
-                getDescripcion(),
-                getCantidadEnvios(),
-                estadoProteccion,
-                estadoTamaño,
-                getEstado(),
-                calcularValor()
-        );
+        String estadoProteccion = proteccion ? "Reforzada" : "Simple";
+        String estadoTamaño = tamaño ? "Mediano" : "Pequeño";
+
+        return "Paquete: " + getCodigo()
+                + " | Descripcion: " + getDescripcion()
+                + " | Cantidad: " + getCantidadEnvios()
+                + " | Proteccion: " + estadoProteccion
+                + " | Tamaño: " + estadoTamaño
+                + " | Estado: " + getEstado()
+                + " | Total: $" + calcularValor();
     }
 
     //recordatorio de que si es boolean es is y no set
@@ -57,9 +56,8 @@ public final class EnvioPaquetes extends OrdenEnvio {
     //tuve que configurar los atajos de teclas para poder hacer estoXDDD
     @Override
     public double calcularValor() {
-        double tarifaBasePorEnvio = 3500.0;
-        double recargoProteccion = proteccion ? 1200.0 : 0.0;
-        double recargoTamaño = tamaño ? 1800.0 : 0.0;
-        return (tarifaBasePorEnvio + recargoProteccion + recargoTamaño) * getCantidadEnvios();
+        return calcularEnvioPaquete(getCantidadEnvios(), tamaño, proteccion);
     }
+
+
 }
