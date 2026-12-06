@@ -55,7 +55,7 @@ public abstract class OrdenEnvio {
     }
 
     public void setDescripcion(String descripcion) {
-        if (descripcion == null || descripcion.trim().isEmpty()) {
+        if (descripcion == null || descripcion.isBlank()) {
             throw new IllegalArgumentException("La descripción no puede estar vacía");
         }
         this.descripcion = descripcion.trim();
