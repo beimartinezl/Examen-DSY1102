@@ -1,6 +1,6 @@
 package cl.duoc.bicilog.model;
 
-public abstract class OrdenEnvio {
+public abstract class OrdenEnvio implements Calculable {
 
     public static final String ESTADO_PENDIENTE = "Pendiente";
     public static final String ESTADO_EN_PROCESO = "En proceso";
