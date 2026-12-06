@@ -1,0 +1,11 @@
+cl\duoc\bicilog\dao\EnvioMySQLDAO.class
+cl\duoc\bicilog\model\Calculable.class
+cl\duoc\bicilog\App.class
+cl\duoc\bicilog\Launcher.class
+cl\duoc\bicilog\dao\PersistenciaException.class
+cl\duoc\bicilog\model\EnvioPaquetes.class
+cl\duoc\bicilog\model\Remitente.class
+cl\duoc\bicilog\dao\EnvioDAO.class
+cl\duoc\bicilog\model\OrdenEnvio.class
+cl\duoc\bicilog\conexion\ConexionBD.class
+cl\duoc\bicilog\model\EnvioDocumentos.class
