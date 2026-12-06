@@ -9,6 +9,7 @@ public class EnvioMySQLDAO implements EnvioDAO {
 
     @Override
     public List<OrdenEnvio> obtenerTodos() throws PersistenciaException {
+
         List<OrdenEnvio> lista = new ArrayList<>();
 
         Connection conexion = null;
@@ -18,11 +19,7 @@ public class EnvioMySQLDAO implements EnvioDAO {
         try {
             conexion = ConexionBD.getConnection();
 
-            String query = "SELECT e.*, r.nombre, r.apellido, "
-                    + "r.telefono, r.correo, r.direccion "
-                    + "FROM envio e INNER JOIN remitente r "
-                    + "ON e.codigo_remitente = r.codigo_remitente "
-                    + "ORDER BY e.codigo";
+            String query = "SELECT * FROM envio ORDER BY codigo";
 
             bus = conexion.prepareStatement(query);
             rs = bus.executeQuery();
@@ -35,14 +32,9 @@ public class EnvioMySQLDAO implements EnvioDAO {
                 String estado = rs.getString("estado");
                 String tipo = rs.getString("tipo");
 
-                Remitente remitente = new Remitente();
+                String codigoRemitente = rs.getString("codigo_remitente");
 
-                remitente.setCodigoRemitente(rs.getString("codigo_remitente"));
-                remitente.setNombre(rs.getString("nombre"));
-                remitente.setApellido(rs.getString("apellido"));
-                remitente.setTelefono(rs.getString("telefono"));
-                remitente.setCorreo(rs.getString("correo"));
-                remitente.setDireccion(rs.getString("direccion"));
+                Remitente remitente = obtenerRemitente(conexion, codigoRemitente);
 
                 if (tipo.equals("EnvioDocumentos")) {
 
@@ -78,6 +70,43 @@ public class EnvioMySQLDAO implements EnvioDAO {
         }
 
         return lista;
+    }
+
+
+    private Remitente obtenerRemitente(Connection conexion, String codigoRemitente)
+            throws SQLException {
+
+        PreparedStatement bus = null;
+        ResultSet rs = null;
+
+        try {
+            String query = "SELECT * FROM remitente WHERE codigo_remitente=?";
+
+            bus = conexion.prepareStatement(query);
+            bus.setString(1, codigoRemitente);
+
+            rs = bus.executeQuery();
+
+            if (rs.next()) {
+
+                Remitente remitente = new Remitente();
+
+                remitente.setCodigoRemitente(rs.getString("codigo_remitente"));
+                remitente.setNombre(rs.getString("nombre"));
+                remitente.setApellido(rs.getString("apellido"));
+                remitente.setTelefono(rs.getString("telefono"));
+                remitente.setCorreo(rs.getString("correo"));
+                remitente.setDireccion(rs.getString("direccion"));
+
+                return remitente;
+
+            } else {
+                throw new PersistenciaException("Remitente no encontrado");
+            }
+
+        } finally {
+            cerrarRecursos(null, bus, rs);
+        }
     }
 
 
@@ -240,7 +269,7 @@ public class EnvioMySQLDAO implements EnvioDAO {
                 rs.close();
             }
         } catch (SQLException e) {
-            System.err.println("Error al cerrar ResultSet");
+            System.out.println("Error al cerrar ResultSet");
         }
 
         try {
@@ -248,7 +277,7 @@ public class EnvioMySQLDAO implements EnvioDAO {
                 ps.close();
             }
         } catch (SQLException e) {
-            System.err.println("Error al cerrar PreparedStatement");
+            System.out.println("Error al cerrar PreparedStatement");
         }
 
         try {
@@ -256,7 +285,7 @@ public class EnvioMySQLDAO implements EnvioDAO {
                 conexion.close();
             }
         } catch (SQLException e) {
-            System.err.println("Error al cerrar conexion");
+            System.out.println("Error al cerrar conexion");
         }
     }
 }
