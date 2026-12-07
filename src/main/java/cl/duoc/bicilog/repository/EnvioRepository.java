@@ -1,10 +1,8 @@
 package cl.duoc.bicilog.repository;
 
-import cl.duoc.bicilog.dao.EnvioDAO;
-import cl.duoc.bicilog.dao.EnvioMySQLDAO;
-import cl.duoc.bicilog.dao.PersistenciaException;
-import cl.duoc.bicilog.model.OrdenEnvio;
-import java.util.List;
+import cl.duoc.bicilog.dao.*;
+import cl.duoc.bicilog.model.*;
+import java.util.*;
 
 public class EnvioRepository {
 
@@ -24,28 +22,58 @@ public class EnvioRepository {
 
     public void guardar(OrdenEnvio orden) throws PersistenciaException {
         if (orden == null) {
-            throw new PersistenciaException("La orden de envío no puede ser nula.");
+            throw new PersistenciaException("La orden de envio no puede ser Null");
         }
         if (orden.getRemitente() == null) {
-            throw new PersistenciaException("Debe asignar un remitente a la orden.");
+            throw new PersistenciaException("La orden debe tener un remitente");
         }
+        validarLimite(orden, false);
         envioDAO.insertar(orden);
     }
-
     public void actualizar(OrdenEnvio orden) throws PersistenciaException {
+
         if (orden == null) {
             throw new PersistenciaException("La orden de envío no puede ser nula.");
         }
+
         if (orden.getRemitente() == null) {
             throw new PersistenciaException("Debe asignar un remitente a la orden.");
         }
+        validarLimite(orden, true);
         envioDAO.actualizar(orden);
     }
 
     public void eliminar(String codigo) throws PersistenciaException {
         if (codigo == null || codigo.isBlank()) {
-            throw new PersistenciaException("El código de la orden es obligatorio.");
+            throw new PersistenciaException("La orden debe tener codigo");
         }
         envioDAO.eliminar(codigo.trim());
+    }
+
+    private void validarLimite(OrdenEnvio orden, boolean actualizando) {
+        int documentos = 0;
+        int paquetes = 0;
+
+        if (!orden.getEstado().equals("Finalizada")) {
+            List<OrdenEnvio> lista = envioDAO.obtenerTodos();
+            for (OrdenEnvio envio : lista) {
+                if (actualizando && envio.getCodigo().equals(orden.getCodigo())) {
+                    continue;
+                }
+                if (!envio.getEstado().equals("Finalizada")) {
+                    if (envio instanceof EnvioDocumentos) {
+                        documentos++;
+                    } else if (envio instanceof EnvioPaquetes) {
+                        paquetes++;
+                    }
+                }
+            }
+            if (orden instanceof EnvioDocumentos && documentos >= 10) {
+                throw new PersistenciaException("No se pueden enviar mas documentos");
+            }
+            if (orden instanceof EnvioPaquetes && paquetes >= 8) {
+                throw new PersistenciaException("No se pueden enviar mas paquetes");
+            }
+        }
     }
 }
