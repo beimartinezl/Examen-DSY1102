@@ -41,6 +41,9 @@ public class MainController {
     @FXML private TableColumn<OrdenEnvio, String> colEstado;
     @FXML private TableColumn<OrdenEnvio, String> colRemitente;
 
+    @FXML private TableColumn<OrdenEnvio, String> colPrecio;
+    @FXML private TableColumn<OrdenEnvio, String> colKilometros;
+
     // --- Pestaña Remitentes ---
     @FXML private TextField txtCodigoRemitente;
     @FXML private TextField txtNombre;
@@ -105,6 +108,15 @@ public class MainController {
         colTipo.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getClass().getSimpleName()));
         colCantidad.setCellValueFactory(data -> new SimpleIntegerProperty(data.getValue().getCantidadEnvios()).asObject());
         colEstado.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getEstado()));
+        colKilometros.setCellValueFactory(data -> {
+            OrdenEnvio orden = data.getValue();
+            if (orden instanceof EnvioDocumentos doc) {
+                return new SimpleStringProperty(doc.getKilometro() + " km");
+            }
+            return new SimpleStringProperty("-");
+        });
+        colPrecio.setCellValueFactory(data ->
+                new SimpleStringProperty("$" + String.format("%.0f", data.getValue().calcularValor())));
         colRemitente.setCellValueFactory(data -> {
             Remitente r = data.getValue().getRemitente();
             return new SimpleStringProperty(r != null ? r.getCodigoRemitente() : "");
@@ -233,7 +245,6 @@ public class MainController {
         String tipo = cmbTipoEnvio.getValue();
         String estado = cmbEstado.getValue();
         Remitente remitente = cmbRemitente.getValue();
-
         if (cantidadTexto.isEmpty()) {
             throw new IllegalArgumentException("La cantidad de envíos es obligatoria.");
         }
@@ -248,21 +259,34 @@ public class MainController {
         if (remitente == null) {
             throw new IllegalArgumentException("Debes seleccionar un remitente.");
         }
-
         if ("EnvioDocumentos".equals(tipo)) {
             int kmDefault = (existente instanceof EnvioDocumentos) ? ((EnvioDocumentos) existente).getKilometro() : 1;
             int km = pedirEntero("Kilómetros del envío (1 - 500)", kmDefault);
-            boolean prioridad = pedirConfirmacion("Prioridad del documento", "¿Es envío urgente / con prioridad?");
+            boolean prioridad = pedirConfirmacion(
+                    "Prioridad del documento",
+                    "Seleccione la prioridad de entrega:",
+                    "Urgente (con prioridad)",
+                    "Normal"
+            );
             return new EnvioDocumentos(codigo, descripcion, cantidad, estado, remitente, km, prioridad);
-
         } else if ("EnvioPaquetes".equals(tipo)) {
-            boolean tamano = pedirConfirmacion("Tamaño del paquete", "¿Es paquete mediano (Sí = mediano, No = pequeño)?");
-            boolean proteccion = pedirConfirmacion("Protección del paquete", "¿Lleva protección reforzada?");
+            boolean tamano = pedirConfirmacion(
+                    "Tamaño del paquete",
+                    "Seleccione el tamaño del paquete:",
+                    "Mediano",
+                    "Pequeño"
+            );
+            boolean proteccion = pedirConfirmacion(
+                    "Protección del paquete",
+                    "¿Qué nivel de protección requiere?",
+                    "Reforzada",
+                    "Estándar"
+            );
             return new EnvioPaquetes(codigo, descripcion, cantidad, estado, remitente, proteccion, tamano);
         }
-
         throw new IllegalArgumentException("Tipo de envío no soportado.");
     }
+
 
     private void cargarOrdenEnFormulario(OrdenEnvio orden) {
         txtCodigo.setText(orden.getCodigo());
@@ -387,16 +411,16 @@ public class MainController {
         return Integer.parseInt(res.get().trim());
     }
 
-    private boolean pedirConfirmacion(String titulo, String pregunta) {
+    private boolean pedirConfirmacion(String titulo, String pregunta, String textoTrue, String textoFalse) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle(titulo);
         alert.setHeaderText(null);
         alert.setContentText(pregunta);
-        ButtonType btnSi = new ButtonType("Sí");
-        ButtonType btnNo = new ButtonType("No", ButtonBar.ButtonData.CANCEL_CLOSE);
-        alert.getButtonTypes().setAll(btnSi, btnNo);
+        ButtonType btnTrue = new ButtonType(textoTrue);
+        ButtonType btnFalse = new ButtonType(textoFalse, ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(btnTrue, btnFalse);
         Optional<ButtonType> res = alert.showAndWait();
-        return res.isPresent() && res.get() == btnSi;
+        return res.isPresent() && res.get() == btnTrue;
     }
 
     private void mostrarInfo(String titulo, String mensaje) {
