@@ -9,261 +9,243 @@ public class EnvioMySQLDAO implements EnvioDAO {
 
     @Override
     public List<OrdenEnvio> obtenerTodos() throws PersistenciaException {
-
         List<OrdenEnvio> lista = new ArrayList<>();
-
         Connection conexion = null;
-        PreparedStatement bus = null;
+        PreparedStatement ps = null;
         ResultSet rs = null;
-
         try {
             conexion = ConexionBD.getConnection();
-
-            String query = "SELECT * FROM envio ORDER BY codigo";
-
-            bus = conexion.prepareStatement(query);
-            rs = bus.executeQuery();
-
+            String query = "SELECT o.codigo, "
+                    + "o.descripcion, "
+                    + "o.cantidad_envios, "
+                    + "o.estado, o.tipo,"
+                    + " o.codigo_remitente, "
+                    + "d.kilometro, d.prioridad, p.tamano, p.proteccion "
+                    + "FROM orden_envio o "
+                    + "LEFT JOIN envio_documentos d ON o.codigo = d.codigo "
+                    + "LEFT JOIN envio_paquetes p ON o.codigo = p.codigo "
+                    + "ORDER BY o.codigo";
+            ps = conexion.prepareStatement(query);
+            rs = ps.executeQuery();
             while (rs.next()) {
-
                 String codigo = rs.getString("codigo");
                 String descripcion = rs.getString("descripcion");
                 int cantidadEnvios = rs.getInt("cantidad_envios");
                 String estado = rs.getString("estado");
                 String tipo = rs.getString("tipo");
-
                 String codigoRemitente = rs.getString("codigo_remitente");
-
                 Remitente remitente = obtenerRemitente(conexion, codigoRemitente);
-
-                if (tipo.equals("EnvioDocumentos")) {
-
+                if ("EnvioDocumentos".equals(tipo)) {
                     int kilometro = rs.getInt("kilometro");
                     boolean prioridad = rs.getBoolean("prioridad");
-
                     EnvioDocumentos documento = new EnvioDocumentos(
                             codigo, descripcion, cantidadEnvios,
-                            estado, remitente, kilometro, prioridad);
-
+                            estado, remitente, kilometro, prioridad
+                    );
                     lista.add(documento);
-
-                } else if (tipo.equals("EnvioPaquetes")) {
-
+                } else if ("EnvioPaquetes".equals(tipo)) {
                     boolean proteccion = rs.getBoolean("proteccion");
-                    boolean tamaño = rs.getBoolean("tamano");
-
+                    boolean tamano = rs.getBoolean("tamano");
                     EnvioPaquetes paquete = new EnvioPaquetes(
                             codigo, descripcion, cantidadEnvios,
-                            estado, remitente, proteccion, tamaño);
-
+                            estado, remitente, proteccion, tamano
+                    );
                     lista.add(paquete);
-
                 } else {
-                    throw new PersistenciaException("Tipo de envio desconocido");
+                    throw new PersistenciaException("Tipo de envio desconocido: " + tipo);
                 }
             }
-
         } catch (SQLException e) {
             throw new PersistenciaException("Error al obtener los envios", e);
         } finally {
-            cerrarRecursos(conexion, bus, rs);
+            cerrarRecursos(conexion, ps, rs);
         }
-
         return lista;
     }
 
-
     private Remitente obtenerRemitente(Connection conexion, String codigoRemitente)
-            throws SQLException {
-
-        PreparedStatement bus = null;
+            throws SQLException, PersistenciaException {
+        PreparedStatement ps = null;
         ResultSet rs = null;
-
         try {
-            String query = "SELECT * FROM remitente WHERE codigo_remitente=?";
-
-            bus = conexion.prepareStatement(query);
-            bus.setString(1, codigoRemitente);
-
-            rs = bus.executeQuery();
-
+            String query = "SELECT codigo_remitente, nombre, apellido, telefono, correo, direccion "
+                    + "FROM remitente WHERE codigo_remitente = ?";
+            ps = conexion.prepareStatement(query);
+            ps.setString(1, codigoRemitente);
+            rs = ps.executeQuery();
             if (rs.next()) {
-
                 Remitente remitente = new Remitente();
-
                 remitente.setCodigoRemitente(rs.getString("codigo_remitente"));
                 remitente.setNombre(rs.getString("nombre"));
                 remitente.setApellido(rs.getString("apellido"));
                 remitente.setTelefono(rs.getString("telefono"));
                 remitente.setCorreo(rs.getString("correo"));
                 remitente.setDireccion(rs.getString("direccion"));
-
                 return remitente;
-
             } else {
-                throw new PersistenciaException("Remitente no encontrado");
+                throw new PersistenciaException("Remitente no encontrado: " + codigoRemitente);
             }
-
         } finally {
-            cerrarRecursos(null, bus, rs);
+            cerrarRecursos(null, ps, rs);
         }
     }
-
-
     @Override
-    public void insertar(OrdenEnvio envios) throws PersistenciaException {
-
+    public void insertar(OrdenEnvio envio) throws PersistenciaException {
+        if (envio == null || envio.getRemitente() == null) {
+            throw new PersistenciaException("La orden y su remitente son obligatorios.");
+        }
         Connection conexion = null;
-        PreparedStatement ins = null;
-
+        PreparedStatement psOrden = null;
+        PreparedStatement psDetalle = null;
         try {
             conexion = ConexionBD.getConnection();
-
-            String query = "INSERT INTO envio "
-                    + "(codigo, descripcion, cantidad_envios, estado, "
-                    + "codigo_remitente, tipo, kilometro, prioridad, "
-                    + "tamano, proteccion) "
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-            ins = conexion.prepareStatement(query);
-
-            ins.setString(1, envios.getCodigo());
-            ins.setString(2, envios.getDescripcion());
-            ins.setInt(3, envios.getCantidadEnvios());
-            ins.setString(4, envios.getEstado());
-            ins.setString(5, envios.getRemitente().getCodigoRemitente());
-
-            if (envios instanceof EnvioDocumentos) {
-
-                EnvioDocumentos documento = (EnvioDocumentos) envios;
-
-                ins.setString(6, "EnvioDocumentos");
-                ins.setInt(7, documento.getKilometro());
-                ins.setBoolean(8, documento.isPrioridad());
-                ins.setNull(9, Types.BOOLEAN);
-                ins.setNull(10, Types.BOOLEAN);
-
-            } else if (envios instanceof EnvioPaquetes) {
-
-                EnvioPaquetes paquete = (EnvioPaquetes) envios;
-
-                ins.setString(6, "EnvioPaquetes");
-                ins.setNull(7, Types.INTEGER);
-                ins.setNull(8, Types.BOOLEAN);
-                ins.setBoolean(9, paquete.isTamaño());
-                ins.setBoolean(10, paquete.isProteccion());
-
+            conexion.setAutoCommit(false);
+            String sqlOrden = "INSERT INTO orden_envio "
+                    + "(codigo, descripcion, cantidad_envios, estado, tipo, codigo_remitente) "
+                    + "VALUES (?, ?, ?, ?, ?, ?)";
+            psOrden = conexion.prepareStatement(sqlOrden);
+            psOrden.setString(1, envio.getCodigo());
+            psOrden.setString(2, envio.getDescripcion());
+            psOrden.setInt(3, envio.getCantidadEnvios());
+            psOrden.setString(4, envio.getEstado());
+            psOrden.setString(6, envio.getRemitente().getCodigoRemitente());
+            if (envio instanceof EnvioDocumentos) {
+                EnvioDocumentos doc = (EnvioDocumentos) envio;
+                psOrden.setString(5, "EnvioDocumentos");
+                psOrden.executeUpdate();
+                String sqlDoc = "INSERT INTO envio_documentos (codigo, kilometro, prioridad) VALUES (?, ?, ?)";
+                psDetalle = conexion.prepareStatement(sqlDoc);
+                psDetalle.setString(1, doc.getCodigo());
+                psDetalle.setInt(2, doc.getKilometro());
+                psDetalle.setBoolean(3, doc.isPrioridad());
+                psDetalle.executeUpdate();
+            } else if (envio instanceof EnvioPaquetes) {
+                EnvioPaquetes paq = (EnvioPaquetes) envio;
+                psOrden.setString(5, "EnvioPaquetes");
+                psOrden.executeUpdate();
+                String sqlPaq = "INSERT INTO envio_paquetes (codigo, tamano, proteccion) VALUES (?, ?, ?)";
+                psDetalle = conexion.prepareStatement(sqlPaq);
+                psDetalle.setString(1, paq.getCodigo());
+                psDetalle.setBoolean(2, paq.isTamaño());
+                psDetalle.setBoolean(3, paq.isProteccion());
+                psDetalle.executeUpdate();
             } else {
-                throw new PersistenciaException("Tipo de envio desconocido");
+                throw new PersistenciaException("Tipo de envio desconocido.");
             }
-
-            int filas = ins.executeUpdate();
-
-            if (filas == 0) {
-                throw new PersistenciaException("No se pudo insertar el envio");
+            conexion.commit();
+        } catch (SQLException | PersistenciaException e) {
+            rollbackSeguro(conexion);
+            if (e instanceof PersistenciaException) {
+                throw (PersistenciaException) e;
             }
-
-        } catch (SQLException e) {
             throw new PersistenciaException("Error al insertar el envio", e);
         } finally {
-            cerrarRecursos(conexion, ins, null);
+            restaurarAutoCommit(conexion);
+            cerrarRecursos(null, psDetalle, null);
+            cerrarRecursos(conexion, psOrden, null);
         }
     }
-
-
     @Override
-    public void actualizar(OrdenEnvio envios) throws PersistenciaException {
-
+    public void actualizar(OrdenEnvio envio) throws PersistenciaException {
+        if (envio == null || envio.getRemitente() == null) {
+            throw new PersistenciaException("La orden y su remitente son obligatorios.");
+        }
         Connection conexion = null;
-        PreparedStatement upd = null;
-
+        PreparedStatement psOrden = null;
+        PreparedStatement psDetalle = null;
         try {
             conexion = ConexionBD.getConnection();
-
-            String query = "UPDATE envio SET descripcion=?, "
-                    + "cantidad_envios=?, estado=?, codigo_remitente=?, "
-                    + "tipo=?, kilometro=?, prioridad=?, tamano=?, "
-                    + "proteccion=? WHERE codigo=?";
-
-            upd = conexion.prepareStatement(query);
-
-            upd.setString(1, envios.getDescripcion());
-            upd.setInt(2, envios.getCantidadEnvios());
-            upd.setString(3, envios.getEstado());
-            upd.setString(4, envios.getRemitente().getCodigoRemitente());
-
-            if (envios instanceof EnvioDocumentos) {
-
-                EnvioDocumentos documento = (EnvioDocumentos) envios;
-
-                upd.setString(5, "EnvioDocumentos");
-                upd.setInt(6, documento.getKilometro());
-                upd.setBoolean(7, documento.isPrioridad());
-                upd.setNull(8, Types.BOOLEAN);
-                upd.setNull(9, Types.BOOLEAN);
-
-            } else if (envios instanceof EnvioPaquetes) {
-
-                EnvioPaquetes paquete = (EnvioPaquetes) envios;
-
-                upd.setString(5, "EnvioPaquetes");
-                upd.setNull(6, Types.INTEGER);
-                upd.setNull(7, Types.BOOLEAN);
-                upd.setBoolean(8, paquete.isTamaño());
-                upd.setBoolean(9, paquete.isProteccion());
-
+            conexion.setAutoCommit(false);
+            String sqlOrden = "UPDATE orden_envio SET descripcion = ?, cantidad_envios = ?, "
+                    + "estado = ?, tipo = ?, codigo_remitente = ? WHERE codigo = ?";
+            psOrden = conexion.prepareStatement(sqlOrden);
+            psOrden.setString(1, envio.getDescripcion());
+            psOrden.setInt(2, envio.getCantidadEnvios());
+            psOrden.setString(3, envio.getEstado());
+            psOrden.setString(5, envio.getRemitente().getCodigoRemitente());
+            psOrden.setString(6, envio.getCodigo());
+            int filasOrden = 0;
+            if (envio instanceof EnvioDocumentos) {
+                EnvioDocumentos doc = (EnvioDocumentos) envio;
+                psOrden.setString(4, "EnvioDocumentos");
+                filasOrden = psOrden.executeUpdate();
+                String sqlDoc = "UPDATE envio_documentos SET kilometro = ?, prioridad = ? WHERE codigo = ?";
+                psDetalle = conexion.prepareStatement(sqlDoc);
+                psDetalle.setInt(1, doc.getKilometro());
+                psDetalle.setBoolean(2, doc.isPrioridad());
+                psDetalle.setString(3, doc.getCodigo());
+                psDetalle.executeUpdate();
+            } else if (envio instanceof EnvioPaquetes) {
+                EnvioPaquetes paq = (EnvioPaquetes) envio;
+                psOrden.setString(4, "EnvioPaquetes");
+                filasOrden = psOrden.executeUpdate();
+                String sqlPaq = "UPDATE envio_paquetes SET tamano = ?, proteccion = ? WHERE codigo = ?";
+                psDetalle = conexion.prepareStatement(sqlPaq);
+                psDetalle.setBoolean(1, paq.isTamaño());
+                psDetalle.setBoolean(2, paq.isProteccion());
+                psDetalle.setString(3, paq.getCodigo());
+                psDetalle.executeUpdate();
             } else {
-                throw new PersistenciaException("Tipo de envio desconocido");
+                throw new PersistenciaException("Tipo de envio desconocido.");
             }
-
-            upd.setString(10, envios.getCodigo());
-
-            int filas = upd.executeUpdate();
-
-            if (filas == 0) {
-                throw new PersistenciaException("No se pudo actualizar el envio");
+            if (filasOrden == 0) {
+                throw new PersistenciaException("No se encontro el envio para actualizar: " + envio.getCodigo());
             }
+            conexion.commit();
 
-        } catch (SQLException e) {
+        } catch (SQLException | PersistenciaException e) {
+            rollbackSeguro(conexion);
+            if (e instanceof PersistenciaException) {
+                throw (PersistenciaException) e;
+            }
             throw new PersistenciaException("Error al actualizar el envio", e);
         } finally {
-            cerrarRecursos(conexion, upd, null);
+            restaurarAutoCommit(conexion);
+            cerrarRecursos(null, psDetalle, null);
+            cerrarRecursos(conexion, psOrden, null);
         }
     }
-
-
     @Override
     public void eliminar(String codigo) throws PersistenciaException {
-
         Connection conexion = null;
-        PreparedStatement del = null;
+        PreparedStatement ps = null;
 
         try {
             conexion = ConexionBD.getConnection();
 
-            String query = "DELETE FROM envio WHERE codigo=?";
+            String query = "DELETE FROM orden_envio WHERE codigo = ?";
+            ps = conexion.prepareStatement(query);
+            ps.setString(1, codigo);
 
-            del = conexion.prepareStatement(query);
-            del.setString(1, codigo);
-
-            int filas = del.executeUpdate();
-
+            int filas = ps.executeUpdate();
             if (filas == 0) {
-                throw new PersistenciaException("Envio no encontrado");
+                throw new PersistenciaException("Envio no encontrado: " + codigo);
             }
 
         } catch (SQLException e) {
             throw new PersistenciaException("Error al eliminar el envio", e);
         } finally {
-            cerrarRecursos(conexion, del, null);
+            cerrarRecursos(conexion, ps, null);
+        }
+    }
+    private void rollbackSeguro(Connection conexion) {
+        if (conexion != null) {
+            try {
+                conexion.rollback();
+            } catch (SQLException ignored) {
+            }
+        }
+    }
+    private void restaurarAutoCommit(Connection conexion) {
+        if (conexion != null) {
+            try {
+                conexion.setAutoCommit(true);
+            } catch (SQLException ignored) {
+            }
         }
     }
 
-
-    private void cerrarRecursos(Connection conexion,
-                                PreparedStatement ps,
-                                ResultSet rs) {
-
+    private void cerrarRecursos(Connection conexion, PreparedStatement ps, ResultSet rs) {
         try {
             if (rs != null) {
                 rs.close();
@@ -271,7 +253,6 @@ public class EnvioMySQLDAO implements EnvioDAO {
         } catch (SQLException e) {
             System.out.println("Error al cerrar ResultSet");
         }
-
         try {
             if (ps != null) {
                 ps.close();
@@ -279,7 +260,6 @@ public class EnvioMySQLDAO implements EnvioDAO {
         } catch (SQLException e) {
             System.out.println("Error al cerrar PreparedStatement");
         }
-
         try {
             if (conexion != null) {
                 conexion.close();

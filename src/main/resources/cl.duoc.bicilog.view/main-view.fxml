@@ -1,227 +1,167 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             prefWidth="1000"
             prefHeight="700">
-
-    <!-- ENCABEZADO -->
     <top>
         <VBox spacing="5"
               style="-fx-background-color: #183B59;
                      -fx-padding: 20;">
-
             <Label text="BICILOG"
                    style="-fx-font-size: 27px;
                           -fx-font-weight: bold;
                           -fx-text-fill: white;"/>
-
             <Label text="Sistema de gestión de envíos"
                    style="-fx-font-size: 14px;
                           -fx-text-fill: white;"/>
         </VBox>
     </top>
-
-    <!-- CONTENIDO PRINCIPAL -->
     <center>
         <TabPane>
-
-            <!-- PESTAÑA ORDENES -->
             <Tab text="Órdenes de envío"
                  closable="false">
-
                 <VBox spacing="15"
                       style="-fx-padding: 20;">
-
                     <Label text="Registrar orden de envío"
                            style="-fx-font-size: 20px;
                                   -fx-font-weight: bold;"/>
-
                     <GridPane hgap="15" vgap="12">
-
                         <columnConstraints>
                             <ColumnConstraints percentWidth="50"/>
                             <ColumnConstraints percentWidth="50"/>
                         </columnConstraints>
-
                         <Label text="Código de orden"
                                GridPane.rowIndex="0"
                                GridPane.columnIndex="0"/>
-
                         <TextField fx:id="txtCodigo"
                                    promptText="ENV-0001"
                                    GridPane.rowIndex="1"
                                    GridPane.columnIndex="0"/>
-
                         <Label text="Descripción"
                                GridPane.rowIndex="0"
                                GridPane.columnIndex="1"/>
-
                         <TextField fx:id="txtDescripcion"
                                    promptText="Descripción del envío"
                                    GridPane.rowIndex="1"
                                    GridPane.columnIndex="1"/>
-
                         <Label text="Cantidad de envíos"
                                GridPane.rowIndex="2"
                                GridPane.columnIndex="0"/>
-
                         <TextField fx:id="txtCantidad"
                                    promptText="Ingrese cantidad"
                                    GridPane.rowIndex="3"
                                    GridPane.columnIndex="0"/>
-
                         <Label text="Tipo de envío"
                                GridPane.rowIndex="2"
                                GridPane.columnIndex="1"/>
-
                         <ComboBox fx:id="cmbTipoEnvio"
                                   promptText="Seleccione tipo"
                                   maxWidth="Infinity"
                                   GridPane.rowIndex="3"
                                   GridPane.columnIndex="1"/>
-
                         <Label text="Estado"
                                GridPane.rowIndex="4"
                                GridPane.columnIndex="0"/>
-
                         <ComboBox fx:id="cmbEstado"
                                   promptText="Seleccione estado"
                                   maxWidth="Infinity"
                                   GridPane.rowIndex="5"
                                   GridPane.columnIndex="0"/>
-
                         <Label text="Remitente"
                                GridPane.rowIndex="4"
                                GridPane.columnIndex="1"/>
-
                         <ComboBox fx:id="cmbRemitente"
                                   promptText="Seleccione remitente"
                                   maxWidth="Infinity"
                                   GridPane.rowIndex="5"
                                   GridPane.columnIndex="1"/>
-
                     </GridPane>
-
                     <HBox spacing="10">
                         <Button text="Guardar"
                                 fx:id="btnGuardarOrden"/>
-
                         <Button text="Editar"
                                 fx:id="btnEditarOrden"/>
-
                         <Button text="Eliminar"
                                 fx:id="btnEliminarOrden"/>
-
                         <Button text="Limpiar"
                                 fx:id="btnLimpiarOrden"/>
                     </HBox>
-
                     <Separator/>
-
                     <Label text="Órdenes registradas"
                            style="-fx-font-size: 18px;
                                   -fx-font-weight: bold;"/>
-
                     <TableView fx:id="tablaOrdenes"
                                VBox.vgrow="ALWAYS">
-
                         <columns>
                             <TableColumn fx:id="colCodigo"
                                          text="Código"/>
-
                             <TableColumn fx:id="colDescripcion"
                                          text="Descripción"
                                          prefWidth="180"/>
-
                             <TableColumn fx:id="colTipo"
                                          text="Tipo"/>
-
                             <TableColumn fx:id="colCantidad"
                                          text="Cantidad"/>
-
                             <TableColumn fx:id="colEstado"
                                          text="Estado"/>
-
                             <TableColumn fx:id="colRemitente"
                                          text="Remitente"/>
                         </columns>
-
                     </TableView>
-
                 </VBox>
             </Tab>
-
-            <!-- PESTAÑA REMITENTES -->
             <Tab text="Remitentes"
                  closable="false">
-
                 <VBox spacing="15"
                       style="-fx-padding: 20;">
-
                     <Label text="Registrar remitente"
                            style="-fx-font-size: 20px;
                                   -fx-font-weight: bold;"/>
-
                     <GridPane hgap="15" vgap="12">
-
                         <columnConstraints>
                             <ColumnConstraints percentWidth="50"/>
                             <ColumnConstraints percentWidth="50"/>
                         </columnConstraints>
-
                         <Label text="Código remitente"
                                GridPane.rowIndex="0"
                                GridPane.columnIndex="0"/>
-
                         <TextField fx:id="txtCodigoRemitente"
                                    promptText="ENT-0001"
                                    GridPane.rowIndex="1"
                                    GridPane.columnIndex="0"/>
-
                         <Label text="Nombre"
                                GridPane.rowIndex="0"
                                GridPane.columnIndex="1"/>
-
                         <TextField fx:id="txtNombre"
                                    promptText="Nombre"
                                    GridPane.rowIndex="1"
                                    GridPane.columnIndex="1"/>
-
                         <Label text="Apellido"
                                GridPane.rowIndex="2"
                                GridPane.columnIndex="0"/>
-
                         <TextField fx:id="txtApellido"
                                    promptText="Apellido"
                                    GridPane.rowIndex="3"
                                    GridPane.columnIndex="0"/>
-
                         <Label text="Teléfono"
                                GridPane.rowIndex="2"
                                GridPane.columnIndex="1"/>
-
                         <TextField fx:id="txtTelefono"
                                    promptText="Teléfono"
                                    GridPane.rowIndex="3"
                                    GridPane.columnIndex="1"/>
-
                         <Label text="Correo"
                                GridPane.rowIndex="4"
                                GridPane.columnIndex="0"/>
-
                         <TextField fx:id="txtCorreo"
                                    promptText="correo@bicilog.cl"
                                    GridPane.rowIndex="5"
                                    GridPane.columnIndex="0"/>
-
                         <Label text="Dirección"
                                GridPane.rowIndex="4"
                                GridPane.columnIndex="1"/>
-
                         <TextField fx:id="txtDireccion"
                                    promptText="Dirección"
                                    GridPane.rowIndex="5"
