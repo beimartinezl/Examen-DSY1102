@@ -80,17 +80,22 @@ public final class Remitente {
     }
 
 
-    //me costo hacer esto por que se me olvido como hacerlo
-    //en teoria esto hace que el correo termine en @bicilog.cl no lo especifica el documento
-    //pero era para tener un formato controlable
+    // lo cambie para que pueda insertar cualquier correo
+    // en teoria el correo del remitente es del cliente no de bicilog
+    // ahi chequea que haya algo antes del arroba, que haya texto entre el arroba y el punto
+    // que haya texto despues del punto, que haya solo 1 arroba y que no hayan espacios
     public void setCorreo(String correo) {
         if (correo == null || correo.trim().isEmpty()) {
             throw new IllegalArgumentException("El correo del remitente es obligatorio");
         }
         String limpio = correo.trim().toLowerCase();
         int arroba = limpio.indexOf('@');
-        if (arroba <= 0 || !limpio.endsWith("@bicilog.cl")) {
-            throw new IllegalArgumentException("El correo del remitente debe terminar en @bicilog.cl ");
+        int punto = limpio.lastIndexOf('.');
+        if (arroba <= 0 || punto <= arroba + 1
+                || punto == limpio.length() - 1
+                || arroba != limpio.lastIndexOf('@')
+                || limpio.contains(" ")) {
+            throw new IllegalArgumentException("El correo del remitente no es valido");
         }
         this.correo = limpio;
     }
