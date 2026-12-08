@@ -21,6 +21,7 @@ import java.util.Optional;
 public class MainController {
 
     // --- Pestaña Órdenes de envío ---
+    @FXML private TextField txtBuscar;
     @FXML private TextField txtCodigo;
     @FXML private TextField txtDescripcion;
     @FXML private TextField txtCantidad;
@@ -84,6 +85,7 @@ public class MainController {
         cmbTipoEnvio.setItems(FXCollections.observableArrayList("EnvioDocumentos", "EnvioPaquetes"));
         cmbEstado.setItems(FXCollections.observableArrayList("Pendiente", "En proceso", "Finalizada"));
         cmbEstado.setValue("Pendiente");
+        cmbEstado.setDisable(true);
 
         cmbRemitente.setItems(remitentesObs);
         cmbRemitente.setConverter(new StringConverter<>() {
@@ -135,6 +137,7 @@ public class MainController {
     }
 
     private void configurarEventos() {
+        txtBuscar.textProperty().addListener((obs, anterior, actual) -> buscarOrdenes());
         btnGuardarOrden.setOnAction(e -> guardarOrden());
         btnEditarOrden.setOnAction(e -> editarOrden());
         btnEliminarOrden.setOnAction(e -> eliminarOrden());
@@ -184,13 +187,28 @@ public class MainController {
         try {
             List<OrdenEnvio> lista = envioRepository.obtenerTodos();
             ordenesObs.setAll(lista);
+            buscarOrdenes();
         } catch (PersistenciaException e) {
-            mostrarError("Error al cargar órdenes", e.getMessage());
+            mostrarError("Error al cargar ordenes", e.getMessage());
         }
+    }
+
+    private void buscarOrdenes() {
+        String texto = txtBuscar.getText().trim().toLowerCase();
+        ObservableList<OrdenEnvio> resultado = FXCollections.observableArrayList();
+        for (OrdenEnvio orden : ordenesObs) {
+            String codigo = orden.getCodigo().toLowerCase();
+            String nombre = orden.getRemitente().getNombre().toLowerCase();
+            if (codigo.contains(texto) || nombre.contains(texto)) {
+                resultado.add(orden);
+            }
+        }
+        tablaOrdenes.setItems(resultado);
     }
 
     private void guardarOrden() {
         try {
+            cmbEstado.setValue("Pendiente");
             OrdenEnvio orden = construirOrdenDesdeFormulario(null);
             envioRepository.guardar(orden);
             cargarOrdenes();
@@ -228,6 +246,9 @@ public class MainController {
             mostrarError("Sin selección", "Selecciona una orden en la tabla para eliminar.");
             return;
         }
+        if (!pedirConfirmacion("Eliminar orden", "¿Quiere eliminar orden " + seleccionada.getCodigo() + "?", "Eliminar", "Cancelar")) {
+            return;
+        }
         try {
             envioRepository.eliminar(seleccionada.getCodigo());
             cargarOrdenes();
@@ -239,7 +260,12 @@ public class MainController {
     }
 
     private OrdenEnvio construirOrdenDesdeFormulario(OrdenEnvio existente) {
-        String codigo = txtCodigo.getText().trim();
+        String codigo;
+        if (existente == null) {
+            codigo = txtCodigo.getText().trim();
+        } else {
+            codigo = existente.getCodigo();
+        }
         String descripcion = txtDescripcion.getText().trim();
         String cantidadTexto = txtCantidad.getText().trim();
         String tipo = cmbTipoEnvio.getValue();
@@ -290,21 +316,28 @@ public class MainController {
 
     private void cargarOrdenEnFormulario(OrdenEnvio orden) {
         txtCodigo.setText(orden.getCodigo());
+        txtCodigo.setDisable(true);
         txtDescripcion.setText(orden.getDescripcion());
         txtCantidad.setText(String.valueOf(orden.getCantidadEnvios()));
         cmbTipoEnvio.setValue(orden instanceof EnvioDocumentos ? "EnvioDocumentos" : "EnvioPaquetes");
+        cmbTipoEnvio.setDisable(true);
         cmbEstado.setValue(orden.getEstado());
+        cmbEstado.setDisable(false);
         cmbRemitente.setValue(orden.getRemitente());
     }
 
     private void limpiarFormularioOrden() {
         txtCodigo.clear();
+        txtCodigo.setDisable(false);
         txtDescripcion.clear();
         txtCantidad.clear();
         cmbTipoEnvio.setValue(null);
+        cmbTipoEnvio.setDisable(false);
         cmbEstado.setValue("Pendiente");
+        cmbEstado.setDisable(true);
         cmbRemitente.setValue(null);
         tablaOrdenes.getSelectionModel().clearSelection();
+        btnGuardarOrden.setDisable(false);
     }
 
     private void guardarRemitente() {
