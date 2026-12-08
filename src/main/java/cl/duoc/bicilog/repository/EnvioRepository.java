@@ -27,6 +27,9 @@ public class EnvioRepository {
         if (orden.getRemitente() == null) {
             throw new PersistenciaException("La orden debe tener un remitente");
         }
+        if (!orden.getEstado().equals("Pendiente")) {
+            throw new PersistenciaException("El estado inicial debe ser Pendiente");
+        }
         validarLimite(orden, false);
         envioDAO.insertar(orden);
     }
