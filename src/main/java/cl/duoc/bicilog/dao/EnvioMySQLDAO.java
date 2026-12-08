@@ -112,23 +112,35 @@ public class EnvioMySQLDAO implements EnvioDAO {
             if (envio instanceof EnvioDocumentos) {
                 EnvioDocumentos doc = (EnvioDocumentos) envio;
                 psOrden.setString(5, "EnvioDocumentos");
-                psOrden.executeUpdate();
+                int filasOrden = psOrden.executeUpdate();
+                if (filasOrden == 0) {
+                    throw new PersistenciaException("No se pudo registrar la orden");
+                }
                 String sqlDoc = "INSERT INTO envio_documentos (codigo, kilometro, prioridad) VALUES (?, ?, ?)";
                 psDetalle = conexion.prepareStatement(sqlDoc);
                 psDetalle.setString(1, doc.getCodigo());
                 psDetalle.setInt(2, doc.getKilometro());
                 psDetalle.setBoolean(3, doc.isPrioridad());
-                psDetalle.executeUpdate();
+                int filasDetalle = psDetalle.executeUpdate();
+                if (filasDetalle == 0) {
+                    throw new PersistenciaException("No se pudo registrar el detalle");
+                }
             } else if (envio instanceof EnvioPaquetes) {
                 EnvioPaquetes paq = (EnvioPaquetes) envio;
                 psOrden.setString(5, "EnvioPaquetes");
-                psOrden.executeUpdate();
+                int filasOrden = psOrden.executeUpdate();
+                if (filasOrden == 0) {
+                    throw new PersistenciaException("No se pudo registrar la orden");
+                }
                 String sqlPaq = "INSERT INTO envio_paquetes (codigo, tamano, proteccion) VALUES (?, ?, ?)";
                 psDetalle = conexion.prepareStatement(sqlPaq);
                 psDetalle.setString(1, paq.getCodigo());
                 psDetalle.setBoolean(2, paq.isTamaño());
                 psDetalle.setBoolean(3, paq.isProteccion());
-                psDetalle.executeUpdate();
+                int filasDetalle = psDetalle.executeUpdate();
+                if (filasDetalle == 0) {
+                    throw new PersistenciaException("No se pudo registrar el detalle");
+                }
             } else {
                 throw new PersistenciaException("Tipo de envio desconocido.");
             }
@@ -174,7 +186,10 @@ public class EnvioMySQLDAO implements EnvioDAO {
                 psDetalle.setInt(1, doc.getKilometro());
                 psDetalle.setBoolean(2, doc.isPrioridad());
                 psDetalle.setString(3, doc.getCodigo());
-                psDetalle.executeUpdate();
+                int filasDetalle = psDetalle.executeUpdate();
+                if (filasDetalle == 0) {
+                    throw new PersistenciaException("No se pudo actualizar el detalle");
+                }
             } else if (envio instanceof EnvioPaquetes) {
                 EnvioPaquetes paq = (EnvioPaquetes) envio;
                 psOrden.setString(4, "EnvioPaquetes");
@@ -184,7 +199,10 @@ public class EnvioMySQLDAO implements EnvioDAO {
                 psDetalle.setBoolean(1, paq.isTamaño());
                 psDetalle.setBoolean(2, paq.isProteccion());
                 psDetalle.setString(3, paq.getCodigo());
-                psDetalle.executeUpdate();
+                int filasDetalle = psDetalle.executeUpdate();
+                if (filasDetalle == 0) {
+                    throw new PersistenciaException("No se pudo actualizar el detalle");
+                }
             } else {
                 throw new PersistenciaException("Tipo de envio desconocido.");
             }
