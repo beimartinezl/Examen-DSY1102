@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane prefHeight="680" prefWidth="950" stylesheets="@../css/estilos.css"
+            xmlns="http://javafx.com/javafx/17.0.12"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="cl.duoc.bicilog.controller.RemitentesController">
+    <top>
+        <VBox spacing="5" styleClass="header-banner">
+            <Label styleClass="header-titulo" text="BICILOG - REMITENTES" />
+            <Label styleClass="header-subtitulo" text="Gestión de remitentes registrados" />
+        </VBox>
+    </top>
+    <center>
+        <VBox spacing="15" styleClass="contenido-tab">
+            <Label styleClass="titulo-seccion" text="Registrar remitente" />
+            <GridPane hgap="15" vgap="12">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="50" />
+                    <ColumnConstraints percentWidth="50" />
+                </columnConstraints>
+                <Label styleClass="campo-label" text="Código remitente" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                <TextField fx:id="txtCodigoRemitente" promptText="ENT-0001" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                <Label styleClass="campo-label" text="Nombre" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                <TextField fx:id="txtNombre" promptText="Nombre" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                <Label styleClass="campo-label" text="Apellido" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+                <TextField fx:id="txtApellido" promptText="Apellido" GridPane.columnIndex="0" GridPane.rowIndex="3" />
+                <Label styleClass="campo-label" text="Teléfono" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                <TextField fx:id="txtTelefono" promptText="Teléfono" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                <Label styleClass="campo-label" text="Correo" GridPane.columnIndex="0" GridPane.rowIndex="4" />
+                <TextField fx:id="txtCorreo" promptText="correo@bicilog.cl" GridPane.columnIndex="0" GridPane.rowIndex="5" />
+                <Label styleClass="campo-label" text="Dirección" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                <TextField fx:id="txtDireccion" promptText="Dirección" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+                <rowConstraints>
+                    <RowConstraints />
+                    <RowConstraints />
+                    <RowConstraints />
+                    <RowConstraints />
+                    <RowConstraints />
+                    <RowConstraints />
+                </rowConstraints>
+            </GridPane>
+            <HBox spacing="10">
+                <Button fx:id="btnGuardarRemitente" styleClass="btn-guardar" text="Guardar" />
+                <Button fx:id="btnEditarRemitente" styleClass="btn-editar" text="Editar" />
+                <Button fx:id="btnEliminarRemitente" styleClass="btn-eliminar" text="Eliminar" />
+                <Button fx:id="btnLimpiarRemitente" styleClass="btn-limpiar" text="Limpiar" />
+            </HBox>
+            <Separator />
+            <Label styleClass="subtitulo-seccion" text="Remitentes registrados" />
+            <TextField fx:id="txtBuscarRemitente" promptText="Buscar por codigo o nombre" styleClass="campo-buscar" />
+            <TableView fx:id="tablaRemitentes" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colCodRemitente" text="Código" />
+                    <TableColumn fx:id="colNombre" text="Nombre" />
+                    <TableColumn fx:id="colApellido" text="Apellido" />
+                    <TableColumn fx:id="colTelefono" text="Teléfono" />
+                    <TableColumn fx:id="colCorreo" text="Correo" />
+                    <TableColumn fx:id="colDireccion" text="Dirección" />
+                </columns>
+            </TableView>
+        </VBox>
+    </center>
+</BorderPane>

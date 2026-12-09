@@ -56,7 +56,7 @@ public class EnvioPaquetes extends OrdenEnvio implements Resumible {
     //tuve que configurar los atajos de teclas para poder hacer estoXDDD
     @Override
     public double calcularValor() {
-        return calcularEnvioPaquete(getCantidadEnvios(), tamaño, proteccion);
+        return calcularEnvioPaquetes(getCantidadEnvios(), tamaño, proteccion);
     }
 
 

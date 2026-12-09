@@ -16,7 +16,7 @@ public interface Calculable {
         return cantidadEnvios * kilometros * tarifa;
     }
 
-    public default double calcularEnvioPaquete(int cantidadEnvios, boolean tamaño, boolean proteccion) {
+    public default double calcularEnvioPaquetes(int cantidadEnvios, boolean tamaño, boolean proteccion) {
         double tarifa = tamaño ? TARIFA_PAQUETE_MEDIANO : TARIFA_PAQUETE_PEQUENO;
         double recargo = proteccion ? RECARGO_PROTECCION_REFORZADA : RECARGO_PROTECCION_SIMPLE;
 

@@ -1,4 +1,5 @@
 cl\duoc\bicilog\model\Calculable.class
+cl\duoc\bicilog\controller\RemitentesController.class
 cl\duoc\bicilog\repository\EnvioRepository.class
 cl\duoc\bicilog\model\Remitente.class
 cl\duoc\bicilog\dao\EnvioDAO.class

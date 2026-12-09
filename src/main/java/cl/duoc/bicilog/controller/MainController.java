@@ -12,23 +12,39 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
+import java.net.URL;
 import java.util.List;
 import java.util.Optional;
 
 public class MainController {
 
-    // --- Pestaña Órdenes de envío ---
+    private static final String TIPO_DOCUMENTOS = "EnvioDocumentos";
+    private static final String TIPO_PAQUETE = "EnvioPaquete";
+
+    // --- Órdenes de envío ---
     @FXML private TextField txtBuscar;
-    @FXML private TextField txtBuscarRemitente;
     @FXML private TextField txtCodigo;
     @FXML private TextField txtDescripcion;
     @FXML private TextField txtCantidad;
     @FXML private ComboBox<String> cmbTipoEnvio;
     @FXML private ComboBox<String> cmbEstado;
     @FXML private ComboBox<Remitente> cmbRemitente;
+
+    // --- Campos propios de EnvioDocumentos ---
+    @FXML private TextField txtKilometros;
+    @FXML private CheckBox chkPrioridad;
+
+    // --- Campos propios de EnvioPaquete ---
+    @FXML private ComboBox<String> cmbTamano;
+    @FXML private CheckBox chkProteccion;
 
     @FXML private Button btnGuardarOrden;
     @FXML private Button btnEditarOrden;
@@ -42,30 +58,8 @@ public class MainController {
     @FXML private TableColumn<OrdenEnvio, Integer> colCantidad;
     @FXML private TableColumn<OrdenEnvio, String> colEstado;
     @FXML private TableColumn<OrdenEnvio, String> colRemitente;
-
     @FXML private TableColumn<OrdenEnvio, String> colPrecio;
     @FXML private TableColumn<OrdenEnvio, String> colKilometros;
-
-    // --- Pestaña Remitentes ---
-    @FXML private TextField txtCodigoRemitente;
-    @FXML private TextField txtNombre;
-    @FXML private TextField txtApellido;
-    @FXML private TextField txtTelefono;
-    @FXML private TextField txtCorreo;
-    @FXML private TextField txtDireccion;
-
-    @FXML private Button btnGuardarRemitente;
-    @FXML private Button btnEditarRemitente;
-    @FXML private Button btnEliminarRemitente;
-    @FXML private Button btnLimpiarRemitente;
-
-    @FXML private TableView<Remitente> tablaRemitentes;
-    @FXML private TableColumn<Remitente, String> colCodRemitente;
-    @FXML private TableColumn<Remitente, String> colNombre;
-    @FXML private TableColumn<Remitente, String> colApellido;
-    @FXML private TableColumn<Remitente, String> colTelefono;
-    @FXML private TableColumn<Remitente, String> colCorreo;
-    @FXML private TableColumn<Remitente, String> colDireccion;
 
     private final EnvioRepository envioRepository = new EnvioRepository();
     private final RemitenteRepository remitenteRepository = new RemitenteRepository();
@@ -77,16 +71,18 @@ public class MainController {
     public void initialize() {
         configurarCombos();
         configurarColumnasOrdenes();
-        configurarColumnasRemitentes();
         configurarEventos();
+        actualizarCamposPorTipoEnvio(null);
         cargarDatosIniciales();
     }
 
     private void configurarCombos() {
-        cmbTipoEnvio.setItems(FXCollections.observableArrayList("EnvioDocumentos", "EnvioPaquetes"));
+        cmbTipoEnvio.setItems(FXCollections.observableArrayList(TIPO_DOCUMENTOS, TIPO_PAQUETE));
         cmbEstado.setItems(FXCollections.observableArrayList("Pendiente", "En proceso", "Finalizada"));
         cmbEstado.setValue("Pendiente");
         cmbEstado.setDisable(true);
+
+        cmbTamano.setItems(FXCollections.observableArrayList("Pequeño", "Mediano"));
 
         cmbRemitente.setItems(remitentesObs);
         cmbRemitente.setConverter(new StringConverter<>() {
@@ -127,19 +123,10 @@ public class MainController {
         tablaOrdenes.setItems(ordenesObs);
     }
 
-    private void configurarColumnasRemitentes() {
-        colCodRemitente.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCodigoRemitente()));
-        colNombre.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getNombre()));
-        colApellido.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getApellido()));
-        colTelefono.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getTelefono()));
-        colCorreo.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCorreo()));
-        colDireccion.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getDireccion()));
-        tablaRemitentes.setItems(remitentesObs);
-    }
-
     private void configurarEventos() {
         txtBuscar.textProperty().addListener((obs, anterior, actual) -> buscarOrdenes());
-        txtBuscarRemitente.textProperty().addListener((obs, anterior, actual) -> buscarRemitente());
+        cmbTipoEnvio.valueProperty().addListener((obs, anterior, actual) -> actualizarCamposPorTipoEnvio(actual));
+
         btnGuardarOrden.setOnAction(e -> guardarOrden());
         btnEditarOrden.setOnAction(e -> editarOrden());
         btnEliminarOrden.setOnAction(e -> eliminarOrden());
@@ -150,23 +137,27 @@ public class MainController {
                 cargarOrdenEnFormulario(newSel);
             }
         });
+    }
 
-        tablaRemitentes.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
-            if (newSel != null) {
-                cargarRemitenteEnFormulario(newSel);
-            }
-        });
+    private void actualizarCamposPorTipoEnvio(String tipo) {
+        boolean esDocumento = TIPO_DOCUMENTOS.equals(tipo);
+        boolean esPaquete = TIPO_PAQUETE.equals(tipo) || "EnvioPaquetes".equals(tipo);
 
-        btnGuardarRemitente.setOnAction(e -> guardarRemitente());
-        btnEditarRemitente.setOnAction(e -> editarRemitente());
-        btnEliminarRemitente.setOnAction(e -> eliminarRemitente());
-        btnLimpiarRemitente.setOnAction(e -> limpiarFormularioRemitente());
+        // Habilita solo los campos propios de EnvioDocumentos; limpia y deshabilita los demás
+        txtKilometros.setDisable(!esDocumento);
+        chkPrioridad.setDisable(!esDocumento);
+        if (!esDocumento) {
+            txtKilometros.clear();
+            chkPrioridad.setSelected(false);
+        }
 
-        tablaRemitentes.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
-            if (newSel != null) {
-                cargarRemitenteEnFormulario(newSel);
-            }
-        });
+        // Habilita solo los campos propios de EnvioPaquete; limpia y deshabilita los demás
+        cmbTamano.setDisable(!esPaquete);
+        chkProteccion.setDisable(!esPaquete);
+        if (!esPaquete) {
+            cmbTamano.setValue(null);
+            chkProteccion.setSelected(false);
+        }
     }
 
     private void cargarDatosIniciales() {
@@ -202,11 +193,13 @@ public class MainController {
     }
 
     private void buscarOrdenes() {
-        String texto = txtBuscar.getText().trim().toLowerCase();
+        String texto = txtBuscar.getText() != null ? txtBuscar.getText().trim().toLowerCase() : "";
         ObservableList<OrdenEnvio> resultado = FXCollections.observableArrayList();
         for (OrdenEnvio orden : ordenesObs) {
-            String codigo = orden.getCodigo().toLowerCase();
-            String nombre = orden.getRemitente().getNombre().toLowerCase();
+            String codigo = orden.getCodigo() != null ? orden.getCodigo().toLowerCase() : "";
+            String nombre = (orden.getRemitente() != null && orden.getRemitente().getNombre() != null)
+                    ? orden.getRemitente().getNombre().toLowerCase()
+                    : "";
             if (codigo.contains(texto) || nombre.contains(texto)) {
                 resultado.add(orden);
             }
@@ -214,17 +207,41 @@ public class MainController {
         tablaOrdenes.setItems(resultado);
     }
 
-    private void buscarRemitente() {
-        String texto = txtBuscarRemitente.getText().trim().toLowerCase();
-        ObservableList<Remitente> resultadoR = FXCollections.observableArrayList();
-        for (Remitente remitente : remitentesObs) {
-            String codigoR = remitente.getCodigoRemitente().toLowerCase();
-            String nombreR = remitente.getNombre().toLowerCase();
-            if (codigoR.contains(texto) || nombreR.contains(texto)) {
-                resultadoR.add(remitente);
+    @FXML
+    private void abrirVentanaRemitentes() {
+        try {
+            URL fxmlUrl = getClass().getResource("/cl/duoc/bicilog/view/view-remitente.fxml");
+            if (fxmlUrl == null) {
+                fxmlUrl = getClass().getResource("/cl.duoc.bicilog.view/view-remitente.fxml");
             }
+            if (fxmlUrl == null) {
+                mostrarError("Error de vista", "No se encontró view-remitente.fxml.");
+                return;
+            }
+
+            FXMLLoader loader = new FXMLLoader(fxmlUrl);
+            Parent root = loader.load();
+
+            Scene scene = new Scene(root);
+            URL cssUrl = getClass().getResource("/css/estilos.css");
+            if (cssUrl != null) {
+                scene.getStylesheets().add(cssUrl.toExternalForm());
+            }
+
+            Stage stage = new Stage();
+            stage.setTitle("BICILOG - Gestión de Remitentes");
+            stage.setScene(scene);
+            stage.initModality(Modality.WINDOW_MODAL);
+            if (txtCodigo != null && txtCodigo.getScene() != null) {
+                stage.initOwner(txtCodigo.getScene().getWindow());
+            }
+            stage.showAndWait();
+
+            cargarRemitentes();
+            cargarOrdenes();
+        } catch (Exception e) {
+            mostrarError("Error al abrir remitentes", e.getMessage());
         }
-        tablaRemitentes.setItems(resultadoR);
     }
 
     private void guardarOrden() {
@@ -236,7 +253,7 @@ public class MainController {
             limpiarFormularioOrden();
             mostrarInfo("Orden registrada", "Total calculado: $" + String.format("%.0f", orden.calcularValor()));
         } catch (NumberFormatException e) {
-            mostrarError("Dato inválido", "La cantidad de envíos debe ser un número entero.");
+            mostrarError("Dato inválido", "Verifica que cantidad y kilómetros sean números enteros válidos.");
         } catch (IllegalArgumentException | PersistenciaException e) {
             mostrarError("Error al guardar orden", e.getMessage());
         }
@@ -255,7 +272,7 @@ public class MainController {
             limpiarFormularioOrden();
             mostrarInfo("Orden actualizada", "Total calculado: $" + String.format("%.0f", actualizada.calcularValor()));
         } catch (NumberFormatException e) {
-            mostrarError("Dato inválido", "La cantidad de envíos debe ser un número entero.");
+            mostrarError("Dato inválido", "Verifica que cantidad y kilómetros sean números enteros válidos.");
         } catch (IllegalArgumentException | PersistenciaException e) {
             mostrarError("Error al actualizar orden", e.getMessage());
         }
@@ -281,17 +298,13 @@ public class MainController {
     }
 
     private OrdenEnvio construirOrdenDesdeFormulario(OrdenEnvio existente) {
-        String codigo;
-        if (existente == null) {
-            codigo = txtCodigo.getText().trim();
-        } else {
-            codigo = existente.getCodigo();
-        }
+        String codigo = (existente == null) ? txtCodigo.getText().trim() : existente.getCodigo();
         String descripcion = txtDescripcion.getText().trim();
         String cantidadTexto = txtCantidad.getText().trim();
         String tipo = cmbTipoEnvio.getValue();
         String estado = cmbEstado.getValue();
         Remitente remitente = cmbRemitente.getValue();
+
         if (cantidadTexto.isEmpty()) {
             throw new IllegalArgumentException("La cantidad de envíos es obligatoria.");
         }
@@ -306,42 +319,56 @@ public class MainController {
         if (remitente == null) {
             throw new IllegalArgumentException("Debes seleccionar un remitente.");
         }
-        if ("EnvioDocumentos".equals(tipo)) {
-            int kmDefault = (existente instanceof EnvioDocumentos) ? ((EnvioDocumentos) existente).getKilometro() : 1;
-            int km = pedirEntero("Kilómetros del envío (1 - 500)", kmDefault);
-            boolean prioridad = pedirConfirmacion(
-                    "Prioridad del documento",
-                    "Seleccione la prioridad de entrega:",
-                    "Urgente (con prioridad)",
-                    "Normal"
-            );
+
+        if (TIPO_DOCUMENTOS.equals(tipo)) {
+            if (txtKilometros.isDisabled() || chkPrioridad.isDisabled()) {
+                throw new IllegalStateException("Los campos de EnvioDocumentos no están habilitados.");
+            }
+            String kmTexto = txtKilometros.getText().trim();
+            if (kmTexto.isEmpty()) {
+                throw new IllegalArgumentException("Debes ingresar los kilómetros del envío.");
+            }
+            int km = Integer.parseInt(kmTexto);
+            boolean prioridad = chkPrioridad.isSelected();
+            // No se leen ni procesan cmbTamano ni chkProteccion porque están deshabilitados
             return new EnvioDocumentos(codigo, descripcion, cantidad, estado, remitente, km, prioridad);
-        } else if ("EnvioPaquetes".equals(tipo)) {
-            boolean tamano = pedirConfirmacion(
-                    "Tamaño del paquete",
-                    "Seleccione el tamaño del paquete:",
-                    "Mediano",
-                    "Pequeño"
-            );
-            boolean proteccion = pedirConfirmacion(
-                    "Protección del paquete",
-                    "¿Qué nivel de protección requiere?",
-                    "Reforzada",
-                    "Estándar"
-            );
-            return new EnvioPaquetes(codigo, descripcion, cantidad, estado, remitente, proteccion, tamano);
+
+        } else if (TIPO_PAQUETE.equals(tipo) || "EnvioPaquetes".equals(tipo)) {
+            if (cmbTamano.isDisabled() || chkProteccion.isDisabled()) {
+                throw new IllegalStateException("Los campos de EnvioPaquete no están habilitados.");
+            }
+            String tamanoSeleccionado = cmbTamano.getValue();
+            if (tamanoSeleccionado == null || tamanoSeleccionado.isBlank()) {
+                throw new IllegalArgumentException("Debes seleccionar el tamaño del paquete.");
+            }
+            boolean esMediano = "Mediano".equals(tamanoSeleccionado);
+            boolean proteccionReforzada = chkProteccion.isSelected();
+            // No se leen ni procesan txtKilometros ni chkPrioridad porque están deshabilitados
+            return new EnvioPaquetes(codigo, descripcion, cantidad, estado, remitente, proteccionReforzada, esMediano);
         }
+
         throw new IllegalArgumentException("Tipo de envío no soportado.");
     }
-
 
     private void cargarOrdenEnFormulario(OrdenEnvio orden) {
         txtCodigo.setText(orden.getCodigo());
         txtCodigo.setDisable(true);
         txtDescripcion.setText(orden.getDescripcion());
         txtCantidad.setText(String.valueOf(orden.getCantidadEnvios()));
-        cmbTipoEnvio.setValue(orden instanceof EnvioDocumentos ? "EnvioDocumentos" : "EnvioPaquetes");
+
+        String tipoOrden = (orden instanceof EnvioDocumentos) ? TIPO_DOCUMENTOS : TIPO_PAQUETE;
+        cmbTipoEnvio.setValue(tipoOrden);
         cmbTipoEnvio.setDisable(true);
+        actualizarCamposPorTipoEnvio(tipoOrden);
+
+        if (orden instanceof EnvioDocumentos doc) {
+            txtKilometros.setText(String.valueOf(doc.getKilometro()));
+            chkPrioridad.setSelected(doc.isPrioridad());
+        } else if (orden instanceof EnvioPaquetes paq) {
+            cmbTamano.setValue(paq.isTamaño() ? "Mediano" : "Pequeño");
+            chkProteccion.setSelected(paq.isProteccion());
+        }
+
         cmbEstado.setValue(orden.getEstado());
         cmbEstado.setDisable(false);
         cmbRemitente.setValue(orden.getRemitente());
@@ -354,115 +381,12 @@ public class MainController {
         txtCantidad.clear();
         cmbTipoEnvio.setValue(null);
         cmbTipoEnvio.setDisable(false);
+        actualizarCamposPorTipoEnvio(null);
         cmbEstado.setValue("Pendiente");
         cmbEstado.setDisable(true);
         cmbRemitente.setValue(null);
         tablaOrdenes.getSelectionModel().clearSelection();
         btnGuardarOrden.setDisable(false);
-    }
-
-    private void guardarRemitente() {
-        try {
-            Remitente remitente = construirRemitenteDesdeFormulario();
-            remitenteRepository.guardar(remitente);
-            cargarRemitentes();
-            limpiarFormularioRemitente();
-            mostrarInfo("Remitente registrado", "Se guardó el remitente " + remitente.getCodigoRemitente());
-        } catch (IllegalArgumentException | PersistenciaException e) {
-            mostrarError("Error al guardar remitente", e.getMessage());
-        }
-    }
-
-    private void editarRemitente() {
-        Remitente seleccionado = tablaRemitentes.getSelectionModel().getSelectedItem();
-        if (seleccionado == null && txtCodigoRemitente.getText().trim().isEmpty()) {
-            mostrarError("Sin selección", "Selecciona un remitente en la tabla para editar.");
-            return;
-        }
-        try {
-            Remitente remitente = construirRemitenteDesdeFormulario();
-            remitenteRepository.actualizar(remitente);
-            cargarRemitentes();
-            cargarOrdenes();
-            limpiarFormularioRemitente();
-            mostrarInfo("Remitente actualizado", "Se actualizó el remitente " + remitente.getCodigoRemitente());
-        } catch (IllegalArgumentException | PersistenciaException e) {
-            mostrarError("Error al actualizar remitente", e.getMessage());
-        }
-    }
-
-    private void eliminarRemitente() {
-        Remitente seleccionado = tablaRemitentes.getSelectionModel().getSelectedItem();
-        String codigo = (seleccionado != null)
-                ? seleccionado.getCodigoRemitente()
-                : txtCodigoRemitente.getText().trim();
-
-        if (codigo.isEmpty()) {
-            mostrarError("Sin selección", "Selecciona un remitente en la tabla para eliminar.");
-            return;
-        }
-
-        try {
-            remitenteRepository.eliminar(codigo);
-            cargarRemitentes();
-            limpiarFormularioRemitente();
-            mostrarInfo("Remitente eliminado", "Se eliminó el remitente " + codigo);
-        } catch (PersistenciaException e) {
-            mostrarError("Error al eliminar remitente", e.getMessage());
-        }
-    }
-
-    private Remitente construirRemitenteDesdeFormulario() {
-        String codigo = txtCodigoRemitente.getText().trim();
-        String nombre = txtNombre.getText().trim();
-        String apellido = txtApellido.getText().trim();
-        String telefono = txtTelefono.getText().trim();
-        String correo = txtCorreo.getText().trim();
-        String direccion = txtDireccion.getText().trim();
-
-        if (codigo.isEmpty() || nombre.isEmpty() || apellido.isEmpty()) {
-            throw new IllegalArgumentException("Código, nombre y apellido del remitente son obligatorios.");
-        }
-
-        Remitente r = new Remitente();
-        r.setCodigoRemitente(codigo);
-        r.setNombre(nombre);
-        r.setApellido(apellido);
-        r.setTelefono(telefono);
-        r.setCorreo(correo);
-        r.setDireccion(direccion);
-        return r;
-    }
-
-    private void cargarRemitenteEnFormulario(Remitente r) {
-        txtCodigoRemitente.setText(r.getCodigoRemitente());
-        txtNombre.setText(r.getNombre());
-        txtApellido.setText(r.getApellido());
-        txtTelefono.setText(r.getTelefono());
-        txtCorreo.setText(r.getCorreo());
-        txtDireccion.setText(r.getDireccion());
-    }
-
-    private void limpiarFormularioRemitente() {
-        txtCodigoRemitente.clear();
-        txtNombre.clear();
-        txtApellido.clear();
-        txtTelefono.clear();
-        txtCorreo.clear();
-        txtDireccion.clear();
-        tablaRemitentes.getSelectionModel().clearSelection();
-    }
-
-    private int pedirEntero(String mensaje, int valorInicial) {
-        TextInputDialog dialog = new TextInputDialog(String.valueOf(valorInicial));
-        dialog.setTitle("Dato adicional");
-        dialog.setHeaderText(null);
-        dialog.setContentText(mensaje);
-        Optional<String> res = dialog.showAndWait();
-        if (res.isEmpty()) {
-            throw new IllegalArgumentException("Operación cancelada.");
-        }
-        return Integer.parseInt(res.get().trim());
     }
 
     private boolean pedirConfirmacion(String titulo, String pregunta, String textoTrue, String textoFalse) {
