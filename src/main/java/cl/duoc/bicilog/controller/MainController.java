@@ -22,6 +22,7 @@ public class MainController {
 
     // --- Pestaña Órdenes de envío ---
     @FXML private TextField txtBuscar;
+    @FXML private TextField txtBuscarRemitente;
     @FXML private TextField txtCodigo;
     @FXML private TextField txtDescripcion;
     @FXML private TextField txtCantidad;
@@ -138,6 +139,7 @@ public class MainController {
 
     private void configurarEventos() {
         txtBuscar.textProperty().addListener((obs, anterior, actual) -> buscarOrdenes());
+        txtBuscarRemitente.textProperty().addListener((obs, anterior, actual) -> buscarRemitente());
         btnGuardarOrden.setOnAction(e -> guardarOrden());
         btnEditarOrden.setOnAction(e -> editarOrden());
         btnEliminarOrden.setOnAction(e -> eliminarOrden());
@@ -146,6 +148,12 @@ public class MainController {
         tablaOrdenes.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
             if (newSel != null) {
                 cargarOrdenEnFormulario(newSel);
+            }
+        });
+
+        tablaRemitentes.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
+            if (newSel != null) {
+                cargarRemitenteEnFormulario(newSel);
             }
         });
 
@@ -204,6 +212,19 @@ public class MainController {
             }
         }
         tablaOrdenes.setItems(resultado);
+    }
+
+    private void buscarRemitente() {
+        String texto = txtBuscarRemitente.getText().trim().toLowerCase();
+        ObservableList<Remitente> resultadoR = FXCollections.observableArrayList();
+        for (Remitente remitente : remitentesObs) {
+            String codigoR = remitente.getCodigoRemitente().toLowerCase();
+            String nombreR = remitente.getNombre().toLowerCase();
+            if (codigoR.contains(texto) || nombreR.contains(texto)) {
+                resultadoR.add(remitente);
+            }
+        }
+        tablaRemitentes.setItems(resultadoR);
     }
 
     private void guardarOrden() {
